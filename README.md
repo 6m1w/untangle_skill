@@ -13,6 +13,39 @@ The premise is simple: long AI prose has crossed the point where humans can pret
 read it. When the important thing is structure, ask the agent for the graph source
 instead of another beautiful wall of text.
 
+## Demo Video
+
+<video
+  src="https://github.com/6m1w/untangle_skill/releases/download/v0.1.0/untangle-promo.mp4"
+  controls
+  muted
+  playsinline
+  width="100%"
+></video>
+
+[Watch the promo video](https://github.com/6m1w/untangle_skill/releases/download/v0.1.0/untangle-promo.mp4)
+
+## Real Case Gallery
+
+These are rendered targets from Mermaid sources. Edit the `.mmd` files, then regenerate
+HTML/SVG/PNG with the fixed renderer.
+
+### Complete feature: camera -> alert pipeline
+
+![PurrView camera-to-alert pipeline](public/real-cases/purrview-camera-alert-pipeline.png)
+
+### Full codebase: Hermes Agent
+
+![Hermes Agent codebase map](public/real-cases/hermes-agent-codebase.png)
+
+### Complex module: StayYoungClub health modules
+
+![StayYoungClub health modules](public/real-cases/stayyoungclub-health-modules.png)
+
+### Research question: 800G/1.6T optical bottlenecks
+
+![800G and 1.6T optical module bottlenecks](public/real-cases/optical-800g-1p6t-bottlenecks.png)
+
 ## Why Mermaid First
 
 AI agents should generate the smallest durable artifact: the Mermaid graph source. The
