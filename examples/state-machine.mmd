@@ -1,0 +1,44 @@
+---
+config:
+  theme: base
+  themeVariables:
+    background: "#ffffff"
+    primaryColor: "#f5f7fa"
+    primaryTextColor: "#1d1d1f"
+    primaryBorderColor: "#d8dde6"
+    clusterBkg: "#fbfbfd"
+    clusterBorder: "#e5e7eb"
+    fontFamily: "Helvetica Neue, Arial, PingFang SC, Microsoft YaHei, sans-serif"
+    fontSize: "12px"
+    lineColor: "#c2cad6"
+---
+stateDiagram-v2
+    state "Draft\ncollect entities + relationships" as Draft
+    state "Quantify\nlook up real numbers" as Quantify
+    state "📌 Mermaid source\nsource of truth" as MermaidReady
+    state "HTML viewer\nderived" as Html
+    state "SVG / PNG\nderived, optional" as Asset
+    state "Syntax error\nfix Mermaid" as Error
+
+    [*] --> Draft
+    Draft --> Quantify: metrics available
+    Draft --> MermaidReady: no numbers available / mark unknown
+    Quantify --> MermaidReady: write real numbers
+    MermaidReady --> Html: render.sh injects viewer.html
+    MermaidReady --> Asset: mermaid-cli available
+    MermaidReady --> Error: render failed
+    Error --> Draft: simplify and fix syntax
+    Html --> [*]
+    Asset --> [*]
+
+    classDef hero    fill:#eefdf8,stroke:#2fd6a3,stroke-width:2px,color:#0b3b2e;
+    classDef signal  fill:#f1f8ff,stroke:#5ac8fa,stroke-width:1.8px,color:#123a5f;
+    classDef pending fill:#fff8e7,stroke:#ffb340,stroke-width:1.6px,stroke-dasharray:4 3,color:#5c3b00;
+    classDef risk    fill:#fff1f2,stroke:#ff453a,stroke-width:1.8px,color:#6b1010;
+    classDef muted   fill:#f7f8fb,stroke:#d7dde8,color:#6e7785;
+    classDef neutral fill:#f5f7fa,stroke:#c9d1dc,color:#24292f;
+
+    class MermaidReady hero
+    class Draft,Quantify signal
+    class Html,Asset muted
+    class Error risk

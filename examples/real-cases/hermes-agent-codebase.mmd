@@ -1,0 +1,90 @@
+---
+config:
+  layout: elk
+  theme: base
+  themeVariables:
+    background: "#ffffff"
+    primaryColor: "#f5f7fa"
+    primaryTextColor: "#1d1d1f"
+    primaryBorderColor: "#d8dde6"
+    clusterBkg: "#fbfbfd"
+    clusterBorder: "#e5e7eb"
+    fontFamily: "Helvetica Neue, Arial, PingFang SC, Microsoft YaHei, sans-serif"
+    fontSize: "12px"
+    lineColor: "#c2cad6"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+    padding: 12
+---
+flowchart TB
+    scope["📌 hermes-agent<br/>1690 files / 887 Python / 557 test_*.py"]
+    legend["Legend: green=core execution, blue=entry/hub, amber=runtime extension, red=privacy boundary, gray=context"]
+
+    subgraph Entry["1. Entry surfaces"]
+        cli["hermes_cli/main.py + cli.py<br/>CLI / REPL / slash commands"]
+        commands["COMMAND_REGISTRY<br/>51 CommandDef<br/>shared by CLI + gateway"]
+        acp["acp_adapter/*<br/>editor integration"]
+    end
+
+    subgraph Gateway["2. Gateway boundary"]
+        gateway["gateway/run.py<br/>multi-platform event loop"]
+        adapters["gateway/platforms/*<br/>19 adapters<br/>Telegram / Slack / Discord / WhatsApp / Signal / Email / Feishu / ..."]
+        session["gateway/session.py<br/>SessionContext<br/>platform, channel, delivery target"]
+        privacy["PII/log redaction<br/>hash sender/chat IDs<br/>redact tokens/env/private keys"]
+    end
+
+    subgraph Core["3. Agent core"]
+        loop["AIAgent.run_conversation()<br/>sync model/tool loop"]
+        prompt["prompt_builder + context_engine<br/>system prompt, skills index, platform hints"]
+        cache["context_compressor + prompt_caching<br/>head/tail protection<br/>max 4 cache_control breakpoints"]
+    end
+
+    subgraph Runtime["4. Runtime capabilities"]
+        tools["model_tools.py + ToolRegistry<br/>54 registry.register() call sites"]
+        terminal["terminal_tool.py<br/>6 TERMINAL_ENV values<br/>7 backend classes"]
+        providers["runtime_provider + models.py<br/>24 canonical providers + custom"]
+        memory["MemoryManager<br/>built-in memory + 8 bundled providers"]
+        plugins["MCP + user plugins<br/>runtime count unknown"]
+    end
+
+    subgraph Delivery["5. Automation + state"]
+        cron["cron/scheduler.py<br/>gateway tick every 60s<br/>runs isolated AIAgent"]
+        deliver["DeliveryRouter.deliver()<br/>local / origin / platform:chat_id"]
+        state["SessionDB + process registry<br/>SQLite + FTS + background processes"]
+        docs["website/docs + web/*<br/>documentation / UI context"]
+    end
+
+    scope --> cli
+    cli --> commands
+    commands --> gateway
+    gateway --> adapters
+    adapters --> session
+    session --> loop
+    loop --> prompt
+    prompt --> cache
+    cache --> tools
+    tools --> terminal
+    terminal --> state
+
+    session -. "safe context" .-> privacy
+    session -. "persist" .-> state
+    loop -. "model routing" .-> providers
+    tools -. "memory context" .-> memory
+    tools -. "runtime extension" .-> plugins
+    tools -. "scheduled jobs" .-> cron
+    cron -. "deliver result" .-> deliver
+    deliver -. "platform/local output" .-> state
+
+    classDef hero    fill:#eefdf8,stroke:#2fd6a3,stroke-width:2px,color:#0b3b2e;
+    classDef signal  fill:#f1f8ff,stroke:#5ac8fa,stroke-width:1.8px,color:#123a5f;
+    classDef pending fill:#fff8e7,stroke:#ffb340,stroke-width:1.6px,stroke-dasharray:4 3,color:#5c3b00;
+    classDef risk    fill:#fff1f2,stroke:#ff453a,stroke-width:1.8px,color:#6b1010;
+    classDef muted   fill:#f7f8fb,stroke:#d7dde8,color:#6e7785;
+    classDef neutral fill:#f5f7fa,stroke:#c9d1dc,color:#24292f;
+
+    class scope,loop,tools hero
+    class cli,commands,acp,gateway,adapters,session,deliver signal
+    class providers,memory,plugins,cron pending
+    class privacy risk
+    class state,docs,legend,prompt,cache,terminal neutral

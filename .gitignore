@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+.DS_Store
+*.log
+examples/**/*.html
+examples/**/*.svg
+examples/**/*.png
+public/audio/untangle-bgm.mp3

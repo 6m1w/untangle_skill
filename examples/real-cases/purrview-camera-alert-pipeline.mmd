@@ -1,0 +1,56 @@
+---
+config:
+  layout: elk
+  theme: base
+  themeVariables:
+    background: "#ffffff"
+    primaryColor: "#f5f7fa"
+    primaryTextColor: "#1d1d1f"
+    primaryBorderColor: "#d8dde6"
+    clusterBkg: "#fbfbfd"
+    clusterBorder: "#e5e7eb"
+    fontFamily: "Helvetica Neue, Arial, PingFang SC, Microsoft YaHei, sans-serif"
+    fontSize: "12px"
+    lineColor: "#c2cad6"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+    padding: 12
+---
+flowchart TB
+    legend["Legend: green=hot path, blue=user-visible, amber=external/optional, red=filter/risk, gray=context"]
+    privacy["Privacy boundary<br/>no RTMP URL / webhook URL / frame URL<br/>no images or subject names"]
+
+    ingest["<div style='text-align:left'><b>1. Capture + motion gate</b><br/>• RTMP camera → capture.py → compute_motion_score<br/>• ffmpeg rawvideo bgr24 · 1280x720<br/>• READ_TIMEOUT=30s · trigger score &gt;500</div>"]
+    ai["<div style='text-align:left'>📌 <b>2. AI identity gate</b><br/>• JPEG quality=85 → Gemini 2.5 Flash<br/>• temperature=0.1<br/>• output: IdentifyResult JSON<br/>• confidence threshold: unknown</div>"]
+    session["<div style='text-align:left'><b>3. Session lifecycle</b><br/>• SessionTracker per-cat sessions<br/>• eating/drinking=active<br/>• present=keepalive<br/>• idle_timeout &gt;60s</div>"]
+    deliver["<div style='text-align:left'><b>4. Persist + notify</b><br/>• Supabase events + frames<br/>• bucket: purrview-frames<br/>• Lark card timeout=10s<br/>• web dashboard</div>"]
+
+    skip["No motion<br/>skip Gemini call"]
+    drop["Duration &lt;1s<br/>drop likely hallucination<br/>no storage, no alert"]
+    surfaces["User-visible surfaces<br/>today / 7d / 30d<br/>timeline + frame gallery"]
+    caveats["Caveats<br/>legacy ROI table kept<br/>gallery threshold=5000 vs worker=500"]
+
+    ingest -->|"motion yes"| ai
+    ingest -->|"motion no"| skip
+    ai -->|"cats_present"| session
+    session -->|"completed session"| deliver
+    session -->|"duration &lt;1s"| drop
+    deliver --> surfaces
+
+    privacy -.-> ingest
+    caveats -.-> ingest
+    caveats -.-> ai
+
+    classDef hero    fill:#eefdf8,stroke:#2fd6a3,stroke-width:2px,color:#0b3b2e;
+    classDef signal  fill:#f1f8ff,stroke:#5ac8fa,stroke-width:1.8px,color:#123a5f;
+    classDef pending fill:#fff8e7,stroke:#ffb340,stroke-width:1.6px,stroke-dasharray:4 3,color:#5c3b00;
+    classDef risk    fill:#fff1f2,stroke:#ff453a,stroke-width:1.8px,color:#6b1010;
+    classDef muted   fill:#f7f8fb,stroke:#d7dde8,color:#6e7785;
+    classDef neutral fill:#f5f7fa,stroke:#c9d1dc,color:#24292f;
+
+    class ingest,ai,session,deliver hero
+    class surfaces signal
+    class caveats pending
+    class skip,drop risk
+    class legend,privacy neutral

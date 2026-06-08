@@ -1,0 +1,127 @@
+<!doctype html>
+<!--
+  untangle interactive viewer — self-contained, no backend.
+  USAGE: replace the <script id="src"> body (the template marker) with your
+  raw mermaid source (front-matter + flowchart + classDefs), save as e.g.
+  diagram.html, then:  open diagram.html
+  If the browser blocks the CDN ESM import on file:// (rare, Chrome usually allows
+  it), serve instead:  python3 -m http.server 5210  → http://localhost:5210/diagram.html
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Untangle Diagram</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1d1d1f;
+    --muted: #8a95a5;
+    --panel: rgba(255, 255, 255, .78);
+    --line: rgba(203, 213, 225, .8);
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #fbfcfb;
+    color: var(--ink);
+  }
+  #viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    background-color: #fbfcfb;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%237dd3fc' fill-opacity='.12'%3E%3Ccircle cx='10' cy='10' r='1.7'/%3E%3Ccircle cx='43' cy='50' r='1.6'/%3E%3C/g%3E%3Cg fill='%2334d399' fill-opacity='.11'%3E%3Ccircle cx='34' cy='8' r='1.8'/%3E%3Ccircle cx='17' cy='42' r='1.7'/%3E%3C/g%3E%3Cg fill='%2394a3b8' fill-opacity='.08'%3E%3Ccircle cx='55' cy='20' r='1.5'/%3E%3Ccircle cx='60' cy='58' r='1.4'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 64px 64px;
+  }
+  #canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
+  #canvas svg { display: block; overflow: visible; filter: drop-shadow(0 18px 40px rgba(15, 23, 42, .04)); }
+  #bar { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 10;
+    font: 12px "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #bar button {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-radius: 999px;
+    padding: 5px 12px;
+    cursor: pointer;
+    color: #475569;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+  }
+  #bar button:hover { background: rgba(255, 255, 255, .94); color: #1f2937; }
+  #hint {
+    position: fixed;
+    bottom: 12px;
+    left: 12px;
+    z-index: 10;
+    font: 11px "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--muted);
+    user-select: none;
+    background: rgba(255,255,255,.48);
+    border: 1px solid rgba(226,232,240,.7);
+    border-radius: 999px;
+    padding: 5px 10px;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  #err { position: fixed; inset: 20px; color: #b91c1c; font: 12px ui-monospace, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<!-- mermaid source as RAW TEXT (not HTML-parsed) so <b>/<br/> labels survive -->
+<script type="text/x-mermaid" id="src">
+__MERMAID_SRC__
+</script>
+
+<div id="bar"><button id="zo">−</button><button id="ft">Fit</button><button id="zi">+</button></div>
+<div id="hint">Drag to pan · Wheel to zoom · Double-click to fit</div>
+<div id="viewport"><div id="canvas"></div></div>
+
+<script type="module">
+  try {
+    const mermaid = (await import("https://cdn.jsdelivr.net/npm/mermaid@11/+esm")).default;
+    const elk = (await import("https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.2/+esm")).default;
+    mermaid.registerLayoutLoaders(elk);
+    mermaid.initialize({ startOnLoad: false, securityLevel: "loose", theme: "base" });
+    const src = document.getElementById("src").textContent.trim();
+    const { svg } = await mermaid.render("g0", src);
+    const cv = document.getElementById("canvas");
+    cv.innerHTML = svg;
+    const vp = document.getElementById("viewport");
+    let x = 0, y = 0, s = 1, drag = null;
+    const apply = () => (cv.style.transform = `translate(${x}px,${y}px) scale(${s})`);
+    function fit() {
+      const g = cv.querySelector("svg"); if (!g) return;
+      const vb = g.viewBox?.baseVal;
+      const sw = vb && vb.width ? vb.width : g.getBoundingClientRect().width || 1;
+      const sh = vb && vb.height ? vb.height : g.getBoundingClientRect().height || 1;
+      g.style.width = sw + "px"; g.style.height = sh + "px"; g.style.maxWidth = "none";
+      const r = vp.getBoundingClientRect();
+      s = Math.min(r.width / sw, r.height / sh) * 0.86;
+      x = (r.width - sw * s) / 2; y = (r.height - sh * s) / 2; apply();
+    }
+    function zoom(f, cx, cy) {
+      const r = vp.getBoundingClientRect();
+      const px = cx ?? r.width / 2, py = cy ?? r.height / 2;
+      const ns = Math.min(6, Math.max(0.15, s * f));
+      x = px - (ns / s) * (px - x); y = py - (ns / s) * (py - y); s = ns; apply();
+    }
+    vp.addEventListener("wheel", (e) => { e.preventDefault(); const r = vp.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.12 : 1/1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    vp.addEventListener("mousedown", (e) => { drag = { sx: e.clientX, sy: e.clientY, ox: x, oy: y }; vp.style.cursor = "grabbing"; });
+    window.addEventListener("mousemove", (e) => { if (!drag) return; x = drag.ox + (e.clientX - drag.sx); y = drag.oy + (e.clientY - drag.sy); apply(); });
+    window.addEventListener("mouseup", () => { drag = null; vp.style.cursor = "grab"; });
+    vp.addEventListener("dblclick", fit);
+    document.getElementById("zi").onclick = () => zoom(1.2);
+    document.getElementById("zo").onclick = () => zoom(1 / 1.2);
+    document.getElementById("ft").onclick = fit;
+    requestAnimationFrame(() => requestAnimationFrame(fit));
+  } catch (e) {
+    const d = document.createElement("div"); d.id = "err";
+    d.textContent = "render failed: " + (e && e.message ? e.message : e);
+    document.body.appendChild(d);
+  }
+</script>
+</body>
+</html>

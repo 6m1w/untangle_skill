@@ -1,0 +1,90 @@
+---
+config:
+  layout: elk
+  theme: base
+  themeVariables:
+    background: "#ffffff"
+    primaryColor: "#f5f7fa"
+    primaryTextColor: "#1d1d1f"
+    primaryBorderColor: "#d8dde6"
+    clusterBkg: "#fbfbfd"
+    clusterBorder: "#e5e7eb"
+    fontFamily: "Helvetica Neue, Arial, PingFang SC, Microsoft YaHei, sans-serif"
+    fontSize: "12px"
+    lineColor: "#c2cad6"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+    padding: 12
+---
+flowchart TB
+    focus["📌 800G / 1.6T optical modules<br/>AI datacenter bottleneck map<br/>not investment advice"]
+    legend["Legend: green=focus/demand sink, blue=key hub, amber=transition/unknown, red=bottleneck risk, gray=context"]
+
+    subgraph Upstream["1. Upstream materials"]
+        inp["InP platform<br/>EML / PD / CW laser<br/>leading-edge yield 15%-50% [S2]"]
+        gaas["GaAs platform<br/>VCSEL arrays<br/>shortage: unknown [S0,S8]"]
+        soi["SOI / SiPh<br/>PIC / MZM<br/>ecosystem maturity risk [S2]"]
+    end
+
+    subgraph Components["2. Optical + electrical components"]
+        optics["200G optical components<br/>EML / VCSEL / CW laser / PD<br/>8 lanes for 1.6T [S5,S8]"]
+        ic["DSP / TIA / driver<br/>Marvell Ara 3nm<br/>1.6T = 8x200G PAM4 [S5]"]
+        serdes["Host SerDes<br/>112G → 224G<br/>224G is key for 1.6T [S7]"]
+    end
+
+    subgraph Modules["3. Modules and engines"]
+        m800["800G OSFP / QSFP-DD<br/>maturing AI fabric port [S4,S7]"]
+        m16["1.6T OSFP / QSFP-DD<br/>DR8 / FR8 / 8x200G [S5]"]
+        lpo["LPO / TRO / CPO<br/>lower power, higher integration<br/>interoperability still being proven [S5,S7]"]
+    end
+
+    subgraph Fabric["4. Switching + fiber fabric"]
+        nvidia["NVIDIA Spectrum-X800 SN5600<br/>64x800G OSFP<br/>51.2Tb/s [S4]"]
+        broadcom["Broadcom Tomahawk 6<br/>102.4Tb/s<br/>CPO option / 200G SerDes [S6]"]
+        fiber["OCS / fiber / cable plant<br/>Meta-Corning up to $6B [S9]"]
+    end
+
+    subgraph Demand["5. AI datacenter demand"]
+        hyperscale["Hyperscalers<br/>NVIDIA / Google / Microsoft / OpenAI / Meta / ByteDance [S0]"]
+        xpu["GPU / XPU clusters<br/>100k→1M+ XPU fabric targets [S6]"]
+    end
+
+    bottlenecks["Main bottlenecks<br/>800G+ 24M units(2025) → 63M(2026E) [S3]<br/>2026 InP EML shortfall 17%; shortages into 2027H2 [S2]<br/>EML expansion: 5-7 years / $500M-$2B [S2]"]
+    standards["Standards / adoption risk<br/>P802.3dj ballot: 77% approval<br/>487 comments [S1]<br/>LPO multi-vendor validation ongoing [S7]"]
+
+    focus --> inp
+    inp --> optics
+    gaas --> optics
+    soi --> optics
+    optics --> m800
+    optics --> m16
+    ic --> m800
+    ic --> m16
+    serdes --> m16
+    m800 --> nvidia
+    m16 --> broadcom
+    lpo --> broadcom
+    nvidia --> hyperscale
+    broadcom --> hyperscale
+    fiber --> hyperscale
+    hyperscale --> xpu
+
+    bottlenecks -.-> inp
+    bottlenecks -.-> optics
+    standards -.-> m16
+    standards -.-> lpo
+    legend -.-> focus
+
+    classDef hero    fill:#eefdf8,stroke:#2fd6a3,stroke-width:2px,color:#0b3b2e;
+    classDef signal  fill:#f1f8ff,stroke:#5ac8fa,stroke-width:1.8px,color:#123a5f;
+    classDef pending fill:#fff8e7,stroke:#ffb340,stroke-width:1.6px,stroke-dasharray:4 3,color:#5c3b00;
+    classDef risk    fill:#fff1f2,stroke:#ff453a,stroke-width:1.8px,color:#6b1010;
+    classDef muted   fill:#f7f8fb,stroke:#d7dde8,color:#6e7785;
+    classDef neutral fill:#f5f7fa,stroke:#c9d1dc,color:#24292f;
+
+    class focus,hyperscale,xpu hero
+    class m800,m16,nvidia,broadcom,fiber signal
+    class soi,lpo,serdes,standards pending
+    class bottlenecks risk
+    class inp,gaas,optics,ic,legend neutral

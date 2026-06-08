@@ -1,0 +1,78 @@
+---
+config:
+  layout: elk
+  theme: base
+  themeVariables:
+    background: "#ffffff"
+    primaryColor: "#f5f7fa"
+    primaryTextColor: "#1d1d1f"
+    primaryBorderColor: "#d8dde6"
+    clusterBkg: "#fbfbfd"
+    clusterBorder: "#e5e7eb"
+    fontFamily: "Helvetica Neue, Arial, PingFang SC, Microsoft YaHei, sans-serif"
+    fontSize: "12px"
+    lineColor: "#c2cad6"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+    padding: 12
+---
+flowchart TB
+    legend["Legend: green=health fact path, blue=user/API surface, amber=async/external, red=derived thresholds, gray=storage/context"]
+
+    subgraph Input["1. Health input"]
+        wearable["Wearable / vendor app<br/>HealthKit write delay: unknown"]
+        healthkit["Apple HealthKit<br/>HKHealthStore"]
+    end
+
+    subgraph iOS["2. iOS sync module"]
+        coordinator["HealthRefreshCoordinator<br/>auto=30min<br/>7d backfill=6h<br/>30d backfill=24h"]
+        sync["📌 HealthKitSync.swift<br/>14 read types<br/>sleep, energy, HRV, RHR, VO2, profile"]
+        target["MoveTargetService<br/>minHistoryDays=7<br/>target 200..900 kcal"]
+        client["APIClient.swift<br/>/metrics + /metrics/batch<br/>batch chunk=10"]
+    end
+
+    subgraph Backend["3. Backend facts"]
+        api["Hono API<br/>/metrics, /metrics/batch,<br/>/sync-events, /rank-page"]
+        upsert["upsertHealthDaily()<br/>payload_hash, data_version,<br/>audit, sync_log"]
+        daily[("📌 health_daily<br/>UNIQUE user_id + physio_date")]
+        derive["Domain derivations<br/>sleep window 18:00→12:00<br/>RHR deviation<br/>goal_met flags"]
+    end
+
+    subgraph Product["4. Product surfaces"]
+        rank["RankPage.swift<br/>sleep leaderboard + move leaderboard<br/>cache 60s"]
+        status["statusEffect + AvatarStatus<br/>Sleep 80% / Move 20%<br/>thresholds 90 / 70 / 45 / 20"]
+        checkin["Check-in + achievements<br/>streak thresholds 1/3/7/30/100"]
+        mydata["MyPage<br/>sleep / move / recovery / streak"]
+    end
+
+    wearable --> healthkit
+    healthkit --> coordinator
+    coordinator --> sync
+    sync --> target
+    target --> client
+    client --> api
+    api --> upsert
+    upsert --> daily
+    upsert --> derive
+    daily --> rank
+    derive --> status
+    rank --> status
+    rank --> mydata
+    checkin --> coordinator
+    checkin --> status
+
+    legend -.-> sync
+
+    classDef hero    fill:#eefdf8,stroke:#2fd6a3,stroke-width:2px,color:#0b3b2e;
+    classDef signal  fill:#f1f8ff,stroke:#5ac8fa,stroke-width:1.8px,color:#123a5f;
+    classDef pending fill:#fff8e7,stroke:#ffb340,stroke-width:1.6px,stroke-dasharray:4 3,color:#5c3b00;
+    classDef risk    fill:#fff1f2,stroke:#ff453a,stroke-width:1.8px,color:#6b1010;
+    classDef muted   fill:#f7f8fb,stroke:#d7dde8,color:#6e7785;
+    classDef neutral fill:#f5f7fa,stroke:#c9d1dc,color:#24292f;
+
+    class sync,upsert,daily hero
+    class client,api,rank,status,checkin,mydata signal
+    class wearable,healthkit,coordinator pending
+    class target,derive risk
+    class legend neutral

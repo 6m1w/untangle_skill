@@ -1,0 +1,62 @@
+---
+config:
+  layout: elk
+  theme: base
+  themeVariables:
+    background: "#ffffff"
+    primaryColor: "#f5f7fa"
+    primaryTextColor: "#1d1d1f"
+    primaryBorderColor: "#d8dde6"
+    clusterBkg: "#fbfbfd"
+    clusterBorder: "#e5e7eb"
+    fontFamily: "Helvetica Neue, Arial, PingFang SC, Microsoft YaHei, sans-serif"
+    fontSize: "12px"
+    lineColor: "#c2cad6"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+    padding: 12
+---
+flowchart TB
+    legend["Legend: axis=evidence strength; green=core conclusion, blue=verifiable evidence, amber=assumption, red=major risk, gray=source"]
+
+    company["📌 Target company<br/>ticker / company_name"]
+    sources["Evidence sources<br/>10-K / annual report / call / database"]
+    market["Market size<br/>TAM / penetration: TBD"]
+    revenue["Revenue drivers<br/>segment revenue: TBD"]
+    margin["Margins<br/>gross margin / opex ratio: TBD"]
+    moat["Moat<br/>product / channel / retention"]
+    capital["Capital efficiency<br/>ROIC / FCF: TBD"]
+    valuation["Valuation<br/>P/E / EV/EBITDA: TBD"]
+    catalyst["Catalysts<br/>timing + probability: unknown"]
+    risk["Counterevidence + risk<br/>red-line metric: TBD"]
+    thesis["Investment view<br/>buy / watch / sell: undecided"]
+
+    sources -->|verify| market
+    sources -->|verify| revenue
+    sources -->|verify| margin
+    sources -->|verify| capital
+    company -->|operating result| revenue
+    market -->|sets ceiling| revenue
+    revenue -->|scale effect| margin
+    moat -->|protects| revenue
+    moat -->|protects| margin
+    margin -->|converts to| capital
+    capital -->|influences| valuation
+    catalyst -->|changes expectations| valuation
+    valuation -->|odds| thesis
+    revenue -->|growth quality| thesis
+    margin -->|earnings quality| thesis
+    risk -->|veto condition| thesis
+
+    classDef hero    fill:#eefdf8,stroke:#2fd6a3,stroke-width:2px,color:#0b3b2e;
+    classDef signal  fill:#f1f8ff,stroke:#5ac8fa,stroke-width:1.8px,color:#123a5f;
+    classDef pending fill:#fff8e7,stroke:#ffb340,stroke-width:1.6px,stroke-dasharray:4 3,color:#5c3b00;
+    classDef risk    fill:#fff1f2,stroke:#ff453a,stroke-width:1.8px,color:#6b1010;
+    classDef muted   fill:#f7f8fb,stroke:#d7dde8,color:#6e7785;
+    classDef neutral fill:#f5f7fa,stroke:#c9d1dc,color:#24292f;
+
+    class thesis,company hero;
+    class sources,revenue,margin,capital signal;
+    class market,moat,valuation,catalyst pending;
+    class risk risk;
